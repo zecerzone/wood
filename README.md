@@ -16,3 +16,7 @@ Safari is best for HEIC. Other browsers may not decode HEIC — convert to JPEG 
 ## Credit
 
 Named after Robert W. Wood, whose 1910 infrared photographs showed foliage glowing white – the ‘Wood effect’.
+
+## Licence
+
+MIT – see [LICENSE](LICENSE).
