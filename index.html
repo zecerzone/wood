@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>wood – faux infrared photos</title>
+  <meta name="description" content="A free browser tool that turns ordinary photos into faux infrared images – white foliage, false colour and glow.">
+  <link rel="canonical" href="https://zecer.zone/wood/">
+  <meta property="og:title" content="wood – faux infrared photos">
+  <meta property="og:description" content="A free browser tool that turns ordinary photos into faux infrared images – white foliage, false colour and glow.">
+  <meta property="og:url" content="https://zecer.zone/wood/">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="favicon/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="favicon/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="favicon/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <h1 class="brand">wood</h1>
+      <p class="tagline">Faux infrared from ordinary photos</p>
+      <div class="top-actions">
+        <button type="button" id="btn-open" class="btn primary">Open photo</button>
+        <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" hidden>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="preview-pane" id="preview-pane" aria-label="Photo preview">
+        <div class="drop-hint" id="drop-hint">
+          <p>Open a photo, or drag and drop, or paste</p>
+          <p class="muted">JPEG, PNG, WebP, or HEIC · stays on your device</p>
+        </div>
+        <canvas id="preview" hidden></canvas>
+        <p class="error" id="error-msg" hidden></p>
+      </section>
+
+      <aside class="controls" id="controls" aria-label="Adjustments">
+        <div class="presets">
+          <label for="preset-select">Preset</label>
+          <div class="row">
+            <select id="preset-select">
+              <option value="original">Original</option>
+              <option value="bw-ir">Black-and-white infrared</option>
+              <option value="gold">Gold false colour</option>
+              <option value="red-foliage">Red foliage</option>
+            </select>
+            <button type="button" id="btn-randomise" class="btn" title="Randomise">Randomise</button>
+          </div>
+          <div class="row">
+            <button type="button" id="btn-save-preset" class="btn">Save preset</button>
+            <button type="button" id="btn-load-preset" class="btn">Load preset</button>
+            <input type="file" id="preset-input" accept="application/json,.json" hidden>
+          </div>
+          <div class="row">
+            <button type="button" id="btn-undo" class="btn" disabled>Undo</button>
+            <button type="button" id="btn-redo" class="btn" disabled>Redo</button>
+            <button type="button" id="btn-compare" class="btn" title="Hold to compare (\)">Hold to compare</button>
+          </div>
+        </div>
+
+        <details class="section" open>
+          <summary>
+            <span>Channel mixer</span>
+            <button type="button" class="btn tiny reset" data-reset="mixer">Reset</button>
+          </summary>
+          <div class="swaps">
+            <button type="button" class="btn tiny" data-swap="rb">Red ↔ blue</button>
+            <button type="button" class="btn tiny" data-swap="rg">Red ↔ green</button>
+            <button type="button" class="btn tiny" data-swap="gb">Green ↔ blue</button>
+          </div>
+          <div class="matrix" id="mixer-matrix">
+            <div class="matrix-head"></div>
+            <div class="matrix-head">In R</div>
+            <div class="matrix-head">In G</div>
+            <div class="matrix-head">In B</div>
+
+            <div class="matrix-label">Out R</div>
+            <label class="slider-cell"><input type="range" data-param="mixer.rr" min="-200" max="200" step="1"><span class="val"></span></label>
+            <label class="slider-cell"><input type="range" data-param="mixer.rg" min="-200" max="200" step="1"><span class="val"></span></label>
+            <label class="slider-cell"><input type="range" data-param="mixer.rb" min="-200" max="200" step="1"><span class="val"></span></label>
+
+            <div class="matrix-label">Out G</div>
+            <label class="slider-cell"><input type="range" data-param="mixer.gr" min="-200" max="200" step="1"><span class="val"></span></label>
+            <label class="slider-cell"><input type="range" data-param="mixer.gg" min="-200" max="200" step="1"><span class="val"></span></label>
+            <label class="slider-cell"><input type="range" data-param="mixer.gb" min="-200" max="200" step="1"><span class="val"></span></label>
+
+            <div class="matrix-label">Out B</div>
+            <label class="slider-cell"><input type="range" data-param="mixer.br" min="-200" max="200" step="1"><span class="val"></span></label>
+            <label class="slider-cell"><input type="range" data-param="mixer.bg" min="-200" max="200" step="1"><span class="val"></span></label>
+            <label class="slider-cell"><input type="range" data-param="mixer.bb" min="-200" max="200" step="1"><span class="val"></span></label>
+          </div>
+        </details>
+
+        <details class="section" open>
+          <summary>
+            <span>Foliage</span>
+            <button type="button" class="btn tiny reset" data-reset="foliage">Reset</button>
+          </summary>
+          <label class="slider"><span>Amount</span><input type="range" data-param="foliage.amount" min="0" max="100" step="1"><span class="val"></span></label>
+          <label class="slider"><span>Threshold</span><input type="range" data-param="foliage.threshold" min="0" max="100" step="1"><span class="val"></span></label>
+          <label class="slider"><span>Softness</span><input type="range" data-param="foliage.softness" min="1" max="100" step="1"><span class="val"></span></label>
+          <div class="tint-row">
+            <span>Tint</span>
+            <input type="color" id="foliage-tint" value="#ffffff" aria-label="Foliage tint">
+          </div>
+        </details>
+
+        <details class="section" open>
+          <summary>
+            <span>Sky</span>
+            <button type="button" class="btn tiny reset" data-reset="sky">Reset</button>
+          </summary>
+          <label class="slider"><span>Amount</span><input type="range" data-param="sky.amount" min="0" max="100" step="1"><span class="val"></span></label>
+        </details>
+
+        <details class="section" open>
+          <summary>
+            <span>Monochrome</span>
+            <button type="button" class="btn tiny reset" data-reset="mono">Reset</button>
+          </summary>
+          <label class="check">
+            <input type="checkbox" data-param="mono.enabled">
+            <span>Black and white</span>
+          </label>
+          <label class="slider"><span>Red weight</span><input type="range" data-param="mono.wr" min="0" max="100" step="1"><span class="val"></span></label>
+          <label class="slider"><span>Green weight</span><input type="range" data-param="mono.wg" min="0" max="100" step="1"><span class="val"></span></label>
+          <label class="slider"><span>Blue weight</span><input type="range" data-param="mono.wb" min="0" max="100" step="1"><span class="val"></span></label>
+        </details>
+
+        <details class="section" open>
+          <summary>
+            <span>Glow</span>
+            <button type="button" class="btn tiny reset" data-reset="glow">Reset</button>
+          </summary>
+          <label class="slider"><span>Strength</span><input type="range" data-param="glow.strength" min="0" max="100" step="1"><span class="val"></span></label>
+          <label class="slider"><span>Radius</span><input type="range" data-param="glow.radius" min="0" max="80" step="1"><span class="val"></span></label>
+          <label class="slider"><span>Threshold</span><input type="range" data-param="glow.threshold" min="0" max="100" step="1"><span class="val"></span></label>
+        </details>
+
+        <details class="section" open>
+          <summary>
+            <span>Tone</span>
+            <button type="button" class="btn tiny reset" data-reset="tone">Reset</button>
+          </summary>
+          <label class="slider"><span>Brightness</span><input type="range" data-param="tone.brightness" min="-100" max="100" step="1"><span class="val"></span></label>
+          <label class="slider"><span>Contrast</span><input type="range" data-param="tone.contrast" min="-100" max="100" step="1"><span class="val"></span></label>
+          <label class="slider"><span>Black point</span><input type="range" data-param="tone.black" min="0" max="50" step="1"><span class="val"></span></label>
+          <label class="slider"><span>White point</span><input type="range" data-param="tone.white" min="50" max="100" step="1"><span class="val"></span></label>
+        </details>
+
+        <details class="section" open>
+          <summary>
+            <span>Grain</span>
+            <button type="button" class="btn tiny reset" data-reset="grain">Reset</button>
+          </summary>
+          <label class="slider"><span>Amount</span><input type="range" data-param="grain.amount" min="0" max="100" step="1"><span class="val"></span></label>
+          <label class="slider"><span>Size</span><input type="range" data-param="grain.size" min="1" max="8" step="1"><span class="val"></span></label>
+        </details>
+      </aside>
+    </main>
+
+    <footer class="export-bar">
+      <div class="export-controls">
+        <label class="format">
+          <span>Format</span>
+          <select id="export-format">
+            <option value="image/png">PNG</option>
+            <option value="image/jpeg" selected>JPEG</option>
+          </select>
+        </label>
+        <label class="slider quality" id="quality-wrap">
+          <span>Quality</span>
+          <input type="range" id="export-quality" min="50" max="100" step="1" value="92">
+          <span class="val" id="quality-val">92</span>
+        </label>
+        <button type="button" id="btn-export" class="btn primary" disabled>Export</button>
+      </div>
+      <div class="export-meta">
+        <p class="export-note">Exports at the original resolution wherever your browser allows. Very large photos, especially on iPhone, may be scaled down to fit.</p>
+        <p class="export-scale" id="export-scale" hidden></p>
+        <p class="export-progress" id="export-progress" hidden></p>
+        <p class="exif-note">Camera metadata (EXIF) isn’t kept, but orientation is applied.</p>
+      </div>
+    </footer>
+
+    <!-- Second link will change to the article once it exists. -->
+    <p class="credit"><a class="credit-mark" href="https://zecer.zone/" aria-label="zecer.zone"><span></span></a> Made by Przemek Sakrajda · <a href="https://zecer.zone/" target="_blank" rel="noopener">zecer.zone</a></p>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
