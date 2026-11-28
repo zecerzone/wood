@@ -209,7 +209,8 @@ function processImageData(imageData, params, opts) {
     outB = r * br + g * bg + b * bb;
 
     if (fAmt > 0) {
-      var gDom = Math.min(outG - outR, outG - outB);
+      // Detect foliage on the original pixel, so it still works after channel swaps or green-only mixes.
+      var gDom = Math.min(g - r, g - b);
       mask = clamp((gDom - fThr) / fSoft, 0, 1) * fAmt;
       outR = outR + (tintR - outR) * mask;
       outG = outG + (tintG - outG) * mask;
@@ -217,7 +218,8 @@ function processImageData(imageData, params, opts) {
     }
 
     if (skyAmt > 0) {
-      var bDom = Math.min(outB - outR, outB - outG);
+      // Detect sky on the original pixel too.
+      var bDom = Math.min(b - r, b - g);
       mask = clamp(bDom / 64, 0, 1) * skyAmt;
       outR *= (1 - mask * 0.85);
       outG *= (1 - mask * 0.85);
